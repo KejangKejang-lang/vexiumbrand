@@ -1,0 +1,5 @@
+name: VexiumBrand
+version: '${version}'
+main: com.vexium.brand.BrandPlugin
+api-version: '1.21'
+folia-supported: true
