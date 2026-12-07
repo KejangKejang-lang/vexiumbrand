@@ -18,12 +18,22 @@ public class BrandPlugin extends JavaPlugin implements Listener {
         payload = encode(getConfig().getString("brand", "VexiumFolia (SchengenVelocity)"));
         getServer().getMessenger().registerOutgoingPluginChannel(this, CHANNEL);
         getServer().getPluginManager().registerEvents(this, this);
+        getLogger().info("VexiumBrand aktif.");
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
-        p.getScheduler().runDelayed(this, t -> p.sendPluginMessage(this, CHANNEL, payload), null, 20L);
+        p.getScheduler().runDelayed(this, t -> send(p), null, 20L);
+    }
+
+    private void send(Player p) {
+        try {
+            p.getClass().getMethod("addChannel", String.class).invoke(p, CHANNEL);
+        } catch (Throwable ex) {
+            getLogger().warning("addChannel gagal: " + ex);
+        }
+        p.sendPluginMessage(this, CHANNEL, payload);
     }
 
     private static byte[] encode(String s) {
