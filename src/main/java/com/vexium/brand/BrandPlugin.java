@@ -1,7 +1,5 @@
 package com.vexium.brand;
 
-import java.io.ByteArrayOutputStream;
-import java.nio.charset.StandardCharsets;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -9,14 +7,12 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class BrandPlugin extends JavaPlugin implements Listener {
-    private static final String CHANNEL = "minecraft:brand";
-    private byte[] payload;
+    private String brand;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        payload = encode(getConfig().getString("brand", "VexiumFolia (SchengenVelocity)"));
-        getServer().getMessenger().registerOutgoingPluginChannel(this, CHANNEL);
+        brand = getConfig().getString("brand", "VexiumFolia (SchengenVelocity)");
         getServer().getPluginManager().registerEvents(this, this);
         getLogger().info("VexiumBrand aktif.");
     }
@@ -29,23 +25,19 @@ public class BrandPlugin extends JavaPlugin implements Listener {
 
     private void send(Player p) {
         try {
-            p.getClass().getMethod("addChannel", String.class).invoke(p, CHANNEL);
-        } catch (Throwable ex) {
-            getLogger().warning("addChannel gagal: " + ex);
-        }
-        p.sendPluginMessage(this, CHANNEL, payload);
-    }
+            Class<?> brandCls = Class.forName("net.minecraft.network.protocol.common.custom.BrandPayload");
+            Class<?> payloadCls = Class.forName("net.minecraft.network.protocol.common.custom.CustomPacketPayload");
+            Class<?> packetCls = Class.forName("net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket");
+            Class<?> basePacketCls = Class.forName("net.minecraft.network.protocol.Packet");
 
-    private static byte[] encode(String s) {
-        byte[] b = s.getBytes(StandardCharsets.UTF_8);
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        int v = b.length;
-        while ((v & ~0x7F) != 0) {
-            out.write((v & 0x7F) | 0x80);
-            v >>>= 7;
+            Object payload = brandCls.getConstructor(String.class).newInstance(brand);
+            Object packet = packetCls.getConstructor(payloadCls).newInstance(payload);
+
+            Object handle = p.getClass().getMethod("getHandle").invoke(p);
+            Object conn = handle.getClass().getField("connection").get(handle);
+            conn.getClass().getMethod("send", basePacketCls).invoke(conn, packet);
+        } catch (Throwable ex) {
+            getLogger().warning("Gagal kirim brand: " + ex);
         }
-        out.write(v);
-        out.write(b, 0, b.length);
-        return out.toByteArray();
     }
 }
